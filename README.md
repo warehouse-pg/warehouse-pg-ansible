@@ -281,13 +281,14 @@ wem_clickhouse_url: "clickhouse://{{ clickhouse_user }}:{{ clickhouse_password }
 
 Variables here apply to all hosts in the `whpg_clusters` group - coordinator, standby, and segment nodes. This covers the ACP host agent, which is deployed on every cluster node.
 
-The `acp-host-agent` role derives `wem_connect_host` and `wem_port` from `wem_host` set in the inventory `cluster_<name>/vars` section (where `<name>` matches `cluster_name`). Override for a single run with `-e wem_host=<host>`. If not set, the defaults (`127.0.0.1`, port `8080`) apply.
+The `acp-host-agent` role derives `wem_connect_host` and `wem_port` from `wem_host` set in the inventory `cluster_<name>/vars` section (where `<name>` matches `cluster_name`). Override for a single run with `-e wem_host=<host>`. If not set, the defaults (`127.0.0.1`, port `8080`) apply. `wem_join_token` belongs in the same `cluster_<name>/vars` section, because each WEM cluster has its own token.
 
 | Variable | Default | Description |
 |---|---|---|
 | `wem_connect_host` | `127.0.0.1` | Host where WEM is running. Derived from `wem_host` set in inventory (`cluster_<name>/vars`); falls back to `127.0.0.1` when not set. Override per-run with `-e wem_host=<host>`. |
 | `wem_connect_address` | `{{ wem_connect_host }}:{{ wem_port + 1 }}` | WEM relay address for the ACP host agent (WEM port + 1) |
 | `wem_task_queues` | auto-derived from `whpg_role` | Task queue(s) the agent polls. Defaults: coordinator → `coordinator-tasks`, standby → `standby-tasks`. For segments no value is set and the agent uses its built-in default. Override in inventory to customise. |
+| `wem_join_token` | `""` | Join token of the WEM cluster (`wemjt_` followed by 43 base64url characters), copied from WEM when the cluster is added. Set it per cluster in `cluster_<name>/vars`, next to `wem_host`. When set, it is written to `/etc/edb/acp-host-agent/join-token` before the agent starts and WEM approves every host of the cluster into that cluster on first registration. Empty leaves the file alone; the agent then generates its own token and waits for manual approval in WEM. Treat it as a secret (Ansible Vault). |
 
 <details>
 <summary>Full example: <code>group_vars/whpg_clusters/vars.yml</code></summary>
@@ -433,7 +434,7 @@ all:
 
 ### inventory: dedicated monitoring node
 
-`wem_host` and `monitoring_host` are set to `monitoring_instance` in `cluster_test/vars`. The `wem_stack` and `monitoring_stack` groups both contain that host. A static `whpg_clusters_monitoring` group defines its connection details so `hostvars` is populated. Set `clickhouse_user` and `clickhouse_password` on the `monitoring_instance` host entry (the `monitoring_host`).
+`wem_host` and `monitoring_host` are set to `monitoring_instance` in `cluster_test/vars`. The optional `wem_join_token` in the same section is the join token of the WEM cluster `cluster_test` belongs to; with it, WEM approves the cluster's agents at once. The `wem_stack` and `monitoring_stack` groups both contain that host. A static `whpg_clusters_monitoring` group defines its connection details so `hostvars` is populated. Set `clickhouse_user` and `clickhouse_password` on the `monitoring_instance` host entry (the `monitoring_host`).
 
 <details>
 <summary>Show example</summary>
@@ -458,6 +459,7 @@ all:
             whpg_password: <whpg-password>   # required - password for whpg_user (WEM connects as it)
             wem_host: monitoring_instance
             monitoring_host: monitoring_instance
+            wem_join_token: <wem-cluster-join-token>   # optional - approves this cluster's agents into the WEM cluster at once
           hosts:
             coordinator:
               ansible_host: <coordinator-public-ip>

@@ -1,5 +1,24 @@
 ---
 
+# The agent sends this token on every registration; a WEM cluster join token
+# makes WEM approve the host into that cluster at once. Written first,
+# before the connect address lands and the service starts, so the agent's
+# first registration already carries it.
+- name: Write WEM cluster join token
+  ansible.builtin.copy:
+    content: "{{ wem_join_token }}"
+    dest: "{{ acp_agent_join_token_file }}"
+    owner: "{{ acp_agent_service_user }}"
+    group: "{{ acp_agent_service_user }}"
+    mode: "0600"
+  when:
+    - acp_agent_upgrade != 'absent'
+    - wem_join_token | length > 0
+  no_log: true
+  become: true
+  become_user: root
+  notify: Restart acp-host-agent
+
 - name: Discover data directory from running cluster
   ansible.builtin.shell:
     cmd: |

@@ -19,6 +19,7 @@ ansible-playbook -i inventory-with-standby-and-monitoring.yml playbook.yml --tag
 | `acp_agent_upgrade` | `install-but-no-automatic-upgrades` | Install/upgrade/remove policy. Accepted values: `install-but-no-automatic-upgrades`, `always-upgrade-to-latest-minor`, `absent`. |
 | `wem_connect_address` | `{{ wem_connect_host }}:{{ wem_port + 1 }}` | WEM relay address (`host:port`). Derived in the role defaults from `wem_host` IP (`wem_connect_host`, fallback `127.0.0.1`) and `wem_port` (fallback `8080`) + 1. Override via inventory or `-e wem_connect_address=<host>:<port>`. |
 | `wem_task_queues` | auto-derived from `whpg_role` | Task queue(s) the agent polls. Comma-separated. Defaults to `coordinator-tasks` for coordinators, `standby-tasks` for standbys. For segments no value is written to the agent config and the agent uses its built-in default. |
+| `wem_join_token` | `""` | Join token of the WEM cluster these hosts belong to (`wemjt_` followed by 43 base64url characters), copied from WEM when the cluster is added. Set per cluster in the inventory's `cluster_<name>/vars`, next to `wem_host`. When set, it is written to `/etc/edb/acp-host-agent/join-token` (owner `acp-host-agent`, mode `0600`) before the agent starts, and WEM approves each host into that cluster on its first registration. Empty leaves the file alone: the agent generates its own token and waits for an admin to approve it in WEM. The play fails early when the value is not shaped like a join token. |
 | `agent_id` | `""` | Stable per-host identifier. Leave empty to auto-derive from DMI UUID / MAC. |
 | `agent_state_dir` | `""` | Directory where the Ed25519 enrollment keypair is stored. Leave empty to use the RPM default. |
 | `wem_database` | `""` | WHPG database psql connects to for WEM data (default: `wem` if unset). |
@@ -30,3 +31,4 @@ ansible-playbook -i inventory-with-standby-and-monitoring.yml playbook.yml --tag
 - Runs on all hosts in `whpg_clusters` (coordinator, standby and segments).
 - `wem_connect_address` is resolved automatically from `wem_host` in the role defaults - it points to the WEM host's private IP at `wem_port + 1`. Override via inventory or `-e wem_connect_address=<host>:<port>`.
 - WEM runs as a single process; no additional services need to be managed separately.
+- `wem_join_token` is a secret: the task that writes it runs with `no_log: true`, and the pre-flight check reports only the expected format, never the value. Keep it in an Ansible Vault-encrypted variable rather than in plain inventory. Changing it rewrites the file and restarts the agent.

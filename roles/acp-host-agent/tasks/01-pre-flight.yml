@@ -28,6 +28,19 @@
   when: acp_agent_upgrade != 'absent'
   run_once: true
 
+- name: Assert wem_join_token is a WEM cluster join token
+  ansible.builtin.assert:
+    that:
+      - (wem_join_token | string) is match('^wemjt_[A-Za-z0-9_-]{43}$')
+    fail_msg: >-
+      wem_join_token must be a WEM cluster join token: "wemjt_" followed by
+      43 base64url characters. Copy it from the cluster in WEM, or leave it
+      empty to approve the agents in WEM by hand.
+    quiet: true
+  when:
+    - acp_agent_upgrade != 'absent'
+    - wem_join_token | default('') | length > 0
+
 - name: Assert greenplum_path exists
   ansible.builtin.stat:
     path: "{{ greenplum_path }}"

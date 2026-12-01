@@ -47,6 +47,23 @@ wem_task_queues: >-
      else '') }}
 
 # =============================================================================
+# WEM Cluster Join Token (optional, per cluster)
+# =============================================================================
+# Join token of the WEM cluster these hosts belong to ("wemjt_" followed by
+# 43 base64url characters), copied from WEM when the cluster is added. Set it
+# in the inventory's cluster_<name>/vars next to wem_host. When set, it is
+# written to acp_agent_join_token_file before the agent starts; the agent
+# sends it on registration and WEM approves the host into that cluster at
+# once. Leave empty to leave that file alone: the agent then generates its
+# own token and waits for an admin to approve it in WEM.
+wem_join_token: ""
+
+# File the agent reads its join token from, and the service account that owns
+# it (both match the edb-acp-host-agent RPM).
+acp_agent_join_token_file: "/etc/edb/acp-host-agent/join-token"
+acp_agent_service_user: "acp-host-agent"
+
+# =============================================================================
 # Agent Identity (optional)
 # =============================================================================
 # Stable per-host identifier. Leave empty to auto-derive from DMI UUID / MAC.
