@@ -41,6 +41,46 @@
     - acp_agent_upgrade != 'absent'
     - wem_join_token | default('') | length > 0
 
+- name: Assert wem_db_credentials is a list
+  ansible.builtin.assert:
+    that:
+      - wem_db_credentials | type_debug == 'list'
+      - wem_db_credentials | map(attribute='role', default='') | unique | length == wem_db_credentials | length
+    fail_msg: >-
+      wem_db_credentials must be a list of {role, password} entries, each
+      role listed once.
+    quiet: true
+  when: acp_agent_upgrade != 'absent'
+
+# Loops over the roles alone, so a failure never prints a password.
+- name: Assert each wem_db_credentials role is a usable name
+  ansible.builtin.assert:
+    that:
+      - item is string
+      - item | trim | length > 0
+      - "':' not in item"
+      - "'\\n' not in item and '\\r' not in item"
+      - not (item | trim).startswith('#')
+    fail_msg: >-
+      wem_db_credentials role {{ item | to_json }} must be a non-empty string
+      without ':' or line breaks that does not start with '#'.
+    quiet: true
+  loop: "{{ wem_db_credentials | map(attribute='role', default='') | list }}"
+  when: acp_agent_upgrade != 'absent'
+
+# no_log hides the message as well as the value: the task name is the hint.
+- name: Assert each wem_db_credentials password is a non-empty string on one line
+  ansible.builtin.assert:
+    that:
+      - item.password is defined
+      - item.password is string
+      - item.password | length > 0
+      - "'\\n' not in item.password and '\\r' not in item.password"
+    quiet: true
+  loop: "{{ wem_db_credentials }}"
+  no_log: true
+  when: acp_agent_upgrade != 'absent'
+
 - name: Assert greenplum_path exists
   ansible.builtin.stat:
     path: "{{ greenplum_path }}"

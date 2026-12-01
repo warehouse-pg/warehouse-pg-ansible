@@ -19,6 +19,34 @@
   become_user: root
   notify: Restart acp-host-agent
 
+# The agent logs in to the local coordinator with these when WEM reaches the
+# cluster's database through it; WEM never holds the passwords. Written
+# before the agent (re)starts: it reads the file at startup.
+- name: Write the WEM database tunnel credentials
+  ansible.builtin.template:
+    src: db-credentials.j2
+    dest: "{{ acp_agent_db_credentials_file }}"
+    owner: "{{ acp_agent_service_user }}"
+    group: "{{ acp_agent_service_user }}"
+    mode: "0600"
+  when:
+    - acp_agent_upgrade != 'absent'
+    - whpg_role in ['coordinator', 'standby']
+    - wem_db_credentials | length > 0
+  no_log: true
+  diff: false
+  become: true
+  become_user: root
+  notify: Restart acp-host-agent
+
+- name: Remove the WEM database tunnel credentials with the agent
+  ansible.builtin.file:
+    path: "{{ acp_agent_db_credentials_file }}"
+    state: absent
+  when: acp_agent_upgrade == 'absent'
+  become: true
+  become_user: root
+
 - name: Discover data directory from running cluster
   ansible.builtin.shell:
     cmd: |

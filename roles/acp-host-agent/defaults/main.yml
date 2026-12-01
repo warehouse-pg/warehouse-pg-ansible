@@ -64,6 +64,20 @@ acp_agent_join_token_file: "/etc/edb/acp-host-agent/join-token"
 acp_agent_service_user: "acp-host-agent"
 
 # =============================================================================
+# WEM database tunnel credentials (optional, coordinator and standby)
+# =============================================================================
+# Database roles and passwords the agent logs in to the local coordinator
+# with when WEM reaches the cluster's database through the agent. A list of
+# {role, password}; written to acp_agent_db_credentials_file (owner
+# acp_agent_service_user, mode 0600) on the coordinator and standby hosts.
+# Empty leaves that file alone. Keep the passwords in Ansible Vault, e.g.:
+#   wem_db_credentials:
+#     - role: "{{ whpg_user }}"
+#       password: "{{ whpg_password }}"
+wem_db_credentials: []
+acp_agent_db_credentials_file: "/etc/edb/acp-host-agent/db-credentials"
+
+# =============================================================================
 # Agent Identity (optional)
 # =============================================================================
 # Stable per-host identifier. Leave empty to auto-derive from DMI UUID / MAC.

@@ -289,6 +289,7 @@ The `acp-host-agent` role derives `wem_connect_host` and `wem_port` from `wem_ho
 | `wem_connect_address` | `{{ wem_connect_host }}:{{ wem_port + 1 }}` | WEM relay address for the ACP host agent (WEM port + 1) |
 | `wem_task_queues` | auto-derived from `whpg_role` | Task queue(s) the agent polls. Defaults: coordinator → `coordinator-tasks`, standby → `standby-tasks`. For segments no value is set and the agent uses its built-in default. Override in inventory to customise. |
 | `wem_join_token` | `""` | Join token of the WEM cluster (`wemjt_` followed by 43 base64url characters), copied from WEM when the cluster is added. Set it per cluster in `cluster_<name>/vars`, next to `wem_host`. When set, it is written to `/etc/edb/acp-host-agent/join-token` before the agent starts and WEM approves every host of the cluster into that cluster on first registration. Empty leaves the file alone; the agent then generates its own token and waits for manual approval in WEM. Treat it as a secret (Ansible Vault). |
+| `wem_db_credentials` | `[]` | Database roles and passwords (`{role, password}` list) the agent on the coordinator and standby logs in to the coordinator with when WEM reaches the cluster's database through it, so WEM never holds them. Written to `/etc/edb/acp-host-agent/db-credentials` (owner `acp-host-agent`, mode `0600`). Usually `[{role: "{{ whpg_user }}", password: "{{ whpg_password }}"}]`. Empty leaves the file alone. Treat as a secret (Ansible Vault). |
 
 <details>
 <summary>Full example: <code>group_vars/whpg_clusters/vars.yml</code></summary>
